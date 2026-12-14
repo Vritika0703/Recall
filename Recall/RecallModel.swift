@@ -18,6 +18,8 @@ final class RecallModel {
     var stories: [DayStory] = []
     var totalPhotos = 0
     var analyzedPhotos = 0
+    /// Photos in the current range that have on-device analysis (any session).
+    var indexedPhotos = 0
     var analysisTarget = 0
     var isAnalyzing = false
     var isLimitedAccess = false
@@ -86,6 +88,7 @@ final class RecallModel {
 
     private func rebuild() {
         stories = engine.stories(from: samples)
+        indexedPhotos = samples.filter { cache[$0.id] != nil }.count
         for story in stories {
             for moment in story.moments {
                 if let center = moment.center, let name = namer.cachedName(for: center) {
@@ -137,8 +140,9 @@ final class RecallModel {
 
     private func nameTopPlaces(run: UUID) async {
         guard placeNamesEnabled else { return }
-        // Top moment of each day, newest first; the geocoder is rate-limited.
-        let moments = stories.prefix(45).compactMap { $0.moments.first }
+        // The geocoder is rate-limited, so name the days that matter most
+        // first: highlights get their names within seconds.
+        let moments = stories.sorted { $0.score > $1.score }.prefix(45).map(\.topMoment)
         for moment in moments {
             guard runID == run, let center = moment.center, placeNames[moment.id] == nil else { continue }
             let wasCached = namer.cachedName(for: center) != nil

@@ -92,3 +92,15 @@ private let engine = MomentEngine(calendar: utc)
     let days = engine.stories(from: all).map { utc.component(.day, from: $0.day) }
     #expect(days == [4, 1])
 }
+
+@Test func homeTieIsBrokenByPhotoCountNotHashOrder() {
+    // Home and campus each appear on 3 days; home has more photos, so it must
+    // win every time, regardless of Dictionary iteration order.
+    var all: [PhotoSample] = []
+    for d in 1...3 { all += photos(3, day: d, hour: 8, at: home, prefix: "h\(d)") }
+    for d in 4...6 { all += photos(1, day: d, hour: 8, at: dumbo, prefix: "c\(d)") }
+    for _ in 0..<20 {
+        let memory = PlaceMemory(photos: all.shuffled(), calendar: utc)
+        #expect(memory.home!.distance(to: home) < 100)
+    }
+}

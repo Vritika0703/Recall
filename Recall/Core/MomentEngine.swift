@@ -188,7 +188,8 @@ public struct MomentEngine: Sendable {
         }
         for indices in byWeek.values {
             guard indices.count >= 2,
-                  let best = indices.max(by: { days[$0].score < days[$1].score }) else { continue }
+                  // Ties go to the more recent day, so the result is stable.
+                  let best = indices.max(by: { (days[$0].score, days[$0].day) < (days[$1].score, days[$1].day) }) else { continue }
             days[best].isWeekHighlight = true
         }
     }
@@ -212,8 +213,12 @@ struct PlaceMemory {
         self.visits = visits
         self.distinctDays = Set(photos.map { calendar.startOfDay(for: $0.date) }).count
 
-        // Home = the place you appear on the most distinct days.
-        if let (cell, _) = visits.max(by: { $0.value.count < $1.value.count }),
+        // Home = the place you appear on the most distinct days. Ties are
+        // broken by photo count, then by cell, so home never flips between
+        // launches (Dictionary order is randomized per process).
+        if let (cell, _) = visits.max(by: { a, b in
+               (a.value.count, points[a.key]?.count ?? 0, b.key) < (b.value.count, points[b.key]?.count ?? 0, a.key)
+           }),
            let pts = points[cell] {
             home = GeoPoint(
                 latitude: pts.map(\.latitude).reduce(0, +) / Double(pts.count),

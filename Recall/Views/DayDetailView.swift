@@ -86,7 +86,7 @@ private struct MomentSection: View {
     }
 
     private var timeRange: String {
-        let count = "\(moment.photos.count) photos"
+        let count = "\(moment.photos.count) \(moment.photos.count == 1 ? "photo" : "photos")"
         if moment.duration < 60 { return "\(moment.start.clock) · \(count)" }
         return "\(moment.start.clock) – \(moment.end.clock) · \(count)"
     }

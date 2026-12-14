@@ -125,7 +125,7 @@ struct DayCard: View {
                 ReasonRow(reasons: story.topMoment.reasons)
             }
 
-            Text("\(story.moments.count) \(story.moments.count == 1 ? "moment" : "moments") · \(story.photoCount) photos")
+            Text("\(story.moments.count) \(story.moments.count == 1 ? "moment" : "moments") · \(story.photoCount) \(story.photoCount == 1 ? "photo" : "photos")")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

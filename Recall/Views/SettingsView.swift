@@ -12,7 +12,7 @@ struct SettingsView: View {
             Form {
                 Section {
                     LabeledContent("Photos read", value: model.totalPhotos.formatted())
-                    LabeledContent("Analyzed on-device", value: "\(model.analyzedPhotos)")
+                    LabeledContent("Analyzed on-device", value: model.indexedPhotos.formatted())
                     LabeledContent("Photos uploaded", value: "0")
                 } header: {
                     Text("Privacy")
@@ -23,7 +23,7 @@ struct SettingsView: View {
                 Section {
                     Toggle("Name places", isOn: $placeNamesEnabled)
                 } footer: {
-                    Text("Sends a single coordinate (never a photo) to Apple's geocoder to show names like “Coney Island”. Turn off to keep Recall fully offline.")
+                    Text("Sends a single coordinate (never a photo) to Apple's geocoder to show names like “Central Park”. Turn off to keep Recall fully offline.")
                 }
 
                 Section("Look back") {

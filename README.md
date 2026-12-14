@@ -34,7 +34,7 @@ The weights are hand-tuned and live in [`MomentEngine.swift`](Recall/Core/Moment
 | Photo pixels uploaded | **Never** |
 | ML inference | Apple Vision, on-device, on 360 px thumbnails |
 | What's stored | A small JSON index of scores (no images), file-protected and excluded from backups |
-| Network use | Optional: one coordinate per place to Apple's geocoder for names like "Coney Island". You can turn it off in Settings to make Recall fully offline |
+| Network use | Optional: one coordinate per place to Apple's geocoder for names like "Central Park". You can turn it off in Settings to make Recall fully offline |
 | Delete | One tap removes the whole index |
 
 ## Architecture
