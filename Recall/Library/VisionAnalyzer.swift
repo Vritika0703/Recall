@@ -1,6 +1,7 @@
 import Foundation
 import UIKit
 import Vision
+import os
 
 /// What the on-device models learned about one photo.
 struct PhotoAnalysis: Codable, Sendable {
@@ -12,23 +13,38 @@ struct PhotoAnalysis: Codable, Sendable {
 /// Runs Apple's on-device Vision models on downsampled thumbnails.
 /// Nothing here touches the network.
 struct VisionAnalyzer {
-    func analyze(_ image: UIImage) async -> PhotoAnalysis {
-        guard let cgImage = image.cgImage else {
-            return PhotoAnalysis(aesthetic: nil, isUtility: false, faceCount: 0)
-        }
+    static let log = Logger(subsystem: "io.github.vritika0703.recall", category: "vision")
+
+    /// nil when no model could run (e.g. in the Simulator), so the caller
+    /// retries later instead of caching an empty result as if it were real.
+    func analyze(_ image: UIImage) async -> PhotoAnalysis? {
+        guard let cgImage = image.cgImage else { return nil }
 
         var aesthetic: Double?
         var isUtility = false
-        // The aesthetics model is unavailable on some simulators; fail soft.
-        if let scores = try? await CalculateImageAestheticsScoresRequest().perform(on: cgImage) {
+        // Apple's on-device models need real hardware; the iOS Simulator can't
+        // run them. Fail soft so the metadata-only ranking still works.
+        do {
+            let scores = try await CalculateImageAestheticsScoresRequest().perform(on: cgImage)
             aesthetic = Double(scores.overallScore)
             isUtility = scores.isUtility
+        } catch {
+            Self.log.info("Aesthetics unavailable: \(error.localizedDescription, privacy: .public)")
         }
 
-        let faces = (try? await DetectFaceRectanglesRequest().perform(on: cgImage)) ?? []
-        // Ignore tiny background faces: we care about the people you were with.
-        let meaningfulFaces = faces.filter { $0.boundingBox.width * $0.boundingBox.height > 0.01 }
+        var faces: [FaceObservation] = []
+        var facesRan = false
+        do {
+            faces = try await DetectFaceRectanglesRequest().perform(on: cgImage)
+            facesRan = true
+        } catch {
+            Self.log.info("Face detection unavailable: \(error.localizedDescription, privacy: .public)")
+        }
+        // Ignore crowds in the background, but keep the people you were with,
+        // even in full-length group shots (a face ~3% of the frame's width).
+        let meaningfulFaces = faces.filter { $0.boundingBox.width * $0.boundingBox.height > 0.0008 }
 
+        guard aesthetic != nil || facesRan else { return nil }
         return PhotoAnalysis(aesthetic: aesthetic, isUtility: isUtility, faceCount: meaningfulFaces.count)
     }
 }

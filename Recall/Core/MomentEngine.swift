@@ -201,6 +201,7 @@ struct PlaceMemory {
     private var visits: [String: Set<Date>] = [:]
     let home: GeoPoint?
     let distinctDays: Int
+    static let minHomeDays = 3
 
     init(photos: [PhotoSample], calendar: Calendar) {
         var visits: [String: Set<Date>] = [:]
@@ -213,12 +214,14 @@ struct PlaceMemory {
         self.visits = visits
         self.distinctDays = Set(photos.map { calendar.startOfDay(for: $0.date) }).count
 
-        // Home = the place you appear on the most distinct days. Ties are
+        // Home = the place you appear on the most distinct days (at least
+        // `minHomeDays`, so a one-off trip is never mistaken for home). Ties are
         // broken by photo count, then by cell, so home never flips between
         // launches (Dictionary order is randomized per process).
-        if let (cell, _) = visits.max(by: { a, b in
+        if let (cell, days) = visits.max(by: { a, b in
                (a.value.count, points[a.key]?.count ?? 0, b.key) < (b.value.count, points[b.key]?.count ?? 0, a.key)
            }),
+           days.count >= Self.minHomeDays,
            let pts = points[cell] {
             home = GeoPoint(
                 latitude: pts.map(\.latitude).reduce(0, +) / Double(pts.count),

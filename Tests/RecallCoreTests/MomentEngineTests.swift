@@ -104,3 +104,13 @@ private let engine = MomentEngine(calendar: utc)
         #expect(memory.home!.distance(to: home) < 100)
     }
 }
+
+@Test func noHomeIsInferredFromOneOffTrips() {
+    // Every place visited once: nothing is "home", so nothing is "far from home".
+    let all = photos(4, day: 1, hour: 14, at: coney, prefix: "a")
+        + photos(3, day: 5, hour: 19, at: dumbo, prefix: "b")
+        + photos(2, day: 9, hour: 10, at: home, prefix: "c")
+    #expect(PlaceMemory(photos: all, calendar: utc).home == nil)
+    let reasons = engine.stories(from: all).flatMap { $0.moments.flatMap(\.reasons) }
+    #expect(!reasons.contains { if case .farFromHome = $0 { true } else { false } })
+}

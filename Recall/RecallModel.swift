@@ -112,9 +112,10 @@ final class RecallModel {
         for (n, id) in ids.enumerated() {
             guard runID == run else { return }
             if let image = await library.image(for: id, pointSize: CGSize(width: 180, height: 180), scale: 2) {
-                let analysis = await analyzer.analyze(image)
-                cache[id] = analysis
-                if let i = index[id] { samples[i] = samples[i].applying(analysis) }
+                if let analysis = await analyzer.analyze(image) {
+                    cache[id] = analysis
+                    if let i = index[id] { samples[i] = samples[i].applying(analysis) }
+                }
             }
             analyzedPhotos = n + 1
             // Refresh the ranking periodically so the UI improves as it learns.

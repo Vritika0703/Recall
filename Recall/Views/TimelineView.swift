@@ -16,9 +16,11 @@ struct MomentsTimelineView: View {
         case .all:
             return model.stories
         case .highlights:
-            // Week highlights plus any genuinely strong day.
-            let strong = model.stories.filter { $0.isWeekHighlight || $0.score >= 55 }
-            return strong.isEmpty ? Array(model.stories.prefix(10)) : strong
+            // Week highlights, any genuinely strong day, and the top third of
+            // days overall, so a sparse library still gets a real story.
+            let topCount = max(3, model.stories.count / 3)
+            let top = Set(model.stories.sorted { $0.score > $1.score }.prefix(topCount).map(\.id))
+            return model.stories.filter { $0.isWeekHighlight || $0.score >= 55 || top.contains($0.id) }
         }
     }
 
